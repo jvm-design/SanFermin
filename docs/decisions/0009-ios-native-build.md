@@ -46,3 +46,11 @@ ASCII-8BIT` unless the shell has a UTF-8 locale
    adopt scenes natively; then drop this plugin).
 
 Result: signed Debug build runs on iPhone 11 (iOS 27) without crashing.
+
+4. **Rotated AR camera (side effect of 3).** ViroKit (prebuilt) reads the
+   deprecated `UIApplication.statusBarOrientation`, which returns
+   `.unknown` (0) under UIScene: camera feed rotated 90°, world axes too
+   (opponent placed off to the side). `withSceneLifecycle.js` swizzles the
+   getter to fall back to the window scene's orientation when unknown.
+   Confirmed on device: log `original=0 scene=1`, camera upright, avatar
+   in front.

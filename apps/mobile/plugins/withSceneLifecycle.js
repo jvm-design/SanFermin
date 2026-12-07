@@ -27,6 +27,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     willConnectTo session: UISceneSession,
     options connectionOptions: UIScene.ConnectionOptions
   ) {
+    UIApplication.tomatinaInstallOrientationFix()
     guard let windowScene = scene as? UIWindowScene,
           let appDelegate = UIApplication.shared.delegate as? AppDelegate,
           let window = appDelegate.window else { return }
@@ -55,6 +56,36 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
     guard let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
     _ = appDelegate.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
+  }
+}
+
+// ViroKit (prebuilt) derives the AR camera transform from the deprecated
+// UIApplication.statusBarOrientation, which is .unknown under the UIScene
+// lifecycle: the camera feed renders rotated 90° and the world axes too.
+// Fall back to the window scene's real orientation when it is unknown.
+private var tomatinaOrientationLogged = false
+extension UIApplication {
+  @objc func tomatina_statusBarOrientation() -> UIInterfaceOrientation {
+    // After the swap this calls the ORIGINAL implementation.
+    let original = self.tomatina_statusBarOrientation()
+    let sceneOrientation = connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .first?.interfaceOrientation ?? .portrait
+    if !tomatinaOrientationLogged {
+      tomatinaOrientationLogged = true
+      NSLog("[tomatina] statusBarOrientation original=%d scene=%d", original.rawValue, sceneOrientation.rawValue)
+    }
+    return original == .unknown ? sceneOrientation : original
+  }
+
+  static func tomatinaInstallOrientationFix() {
+    struct Once { static var done = false }
+    guard !Once.done,
+          let a = class_getInstanceMethod(UIApplication.self, NSSelectorFromString("statusBarOrientation")),
+          let b = class_getInstanceMethod(UIApplication.self, #selector(UIApplication.tomatina_statusBarOrientation))
+    else { return }
+    Once.done = true
+    method_exchangeImplementations(a, b)
   }
 }
 `;
