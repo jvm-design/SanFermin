@@ -1,6 +1,6 @@
 # 0008 — True-AR (ViroReact) Android build blocker: diagnosis & options
 
-Date: 2026-06-15. Status: diagnosed, fix not yet attempted (founder chose
+Date: 2026-06-15. Status: RESOLVED 2026-12-07 (build 23 green, see update below). Originally: diagnosed, fix not yet attempted (founder chose
 "diagnose before acting" given each EAS build costs ~20 min).
 
 ## Symptom
@@ -85,5 +85,5 @@ EAS), so the absolute path is always correct.
 
 Local checks: `expo prebuild` generates the 4 flatDir dirs, they exist, no
 Viro `project()` deps remain, and `gradlew :app:dependencies --configuration
-debugCompileClasspath` resolves all 4 AARs. Confirmation pending on EAS
-build 23.
+debugCompileClasspath` resolves all 4 AARs.
+**Result: EAS build 23 (2026-12-07, id a7404ef4) FINISHED. Android blocker resolved at build level**; on-device AR test still pending.
