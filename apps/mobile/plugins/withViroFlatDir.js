@@ -19,17 +19,30 @@
  * letting us strip them. (Verified via `expo prebuild` locally.)
  */
 const { withProjectBuildGradle, withAppBuildGradle } = require("@expo/config-plugins");
+const path = require("path");
 
-const VIRO_ANDROID = "../node_modules/@reactvision/react-viro/android";
+/**
+ * Resolve the installed react-viro package instead of hardcoding a relative
+ * path. The monorepo uses pnpm with `node-linker=hoisted` (see root .npmrc),
+ * so the package lives in the REPO ROOT node_modules, not apps/mobile's —
+ * the old "$rootDir/../node_modules/..." guess pointed two levels short and
+ * build 22 failed with "Could not find :viro_renderer-release:".
+ * Prebuild (and thus this plugin) runs on the same machine that compiles,
+ * locally and on EAS, so an absolute path is always correct.
+ */
+const VIRO_ANDROID = path.join(
+  path.dirname(require.resolve("@reactvision/react-viro/package.json", { paths: [__dirname] })),
+  "android",
+);
 
 const FLATDIR_BLOCK = `
         // viro-flatdir
         flatDir {
             dirs(
-                "$rootDir/${VIRO_ANDROID}/viro_renderer",
-                "$rootDir/${VIRO_ANDROID}/react_viro",
-                "$rootDir/${VIRO_ANDROID}/arcore_client",
-                "$rootDir/${VIRO_ANDROID}/gvr_common"
+                "${VIRO_ANDROID}/viro_renderer",
+                "${VIRO_ANDROID}/react_viro",
+                "${VIRO_ANDROID}/arcore_client",
+                "${VIRO_ANDROID}/gvr_common"
             )
         }`;
 

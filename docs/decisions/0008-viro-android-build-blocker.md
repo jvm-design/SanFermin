@@ -67,3 +67,23 @@ Implement option 1 (flatDir plugin) as the concrete attempt — it targets
 the exact confirmed cause. Keep AR-lite as the guaranteed fallback so the
 beachhead is never blocked on the native build landing. Treat each EAS
 build as a deliberate, costed experiment, not blind iteration.
+
+## Update 2026-07-10 / 2026-12-07 — flatDir path fix (build 23)
+
+Builds 21-22 implemented option 1 (`apps/mobile/plugins/withViroFlatDir.js`).
+Build 22 still ERRORED, but the "No variants exist" error was gone: flatDir
+worked. The new error was `Could not find :viro_renderer-release:`.
+
+Cause: the plugin hardcoded `$rootDir/../node_modules/@reactvision/react-viro/android`,
+i.e. `apps/mobile/node_modules`. The root `.npmrc` sets `node-linker=hoisted`,
+so the package lives in the repo-root `node_modules`, two levels higher.
+
+Fix: resolve the package at prebuild time with
+`require.resolve("@reactvision/react-viro/package.json")` and write absolute
+flatDir paths. Prebuild runs on the machine that compiles (locally and on
+EAS), so the absolute path is always correct.
+
+Local checks: `expo prebuild` generates the 4 flatDir dirs, they exist, no
+Viro `project()` deps remain, and `gradlew :app:dependencies --configuration
+debugCompileClasspath` resolves all 4 AARs. Confirmation pending on EAS
+build 23.
