@@ -1,11 +1,12 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { Canvas, Circle, Group, RoundedRect } from "@shopify/react-native-skia";
+import { Canvas, Circle, Group, Path, RoundedRect } from "@shopify/react-native-skia";
 import { COVER_THRESHOLD } from "@tomatina/shared";
 import { BattleLayout, BattleViewState, Projectile, Splat, Vec2 } from "../game/types";
-import { colors } from "../theme";
+import { colors, kawaii } from "../theme";
 import { incomingPhase } from "../game/feel";
 import { KawaiiTomato } from "./KawaiiTomato";
+import { KawaiiAvatar } from "./KawaiiAvatar";
 
 function projectilePosition(p: Projectile, nowMs: number): { pos: Vec2; t: number } {
   // incoming: hold at the opponent during the wind-up, then travel
@@ -32,12 +33,23 @@ function easeOutBack(p: number): number {
 }
 
 const SPLAT_GROW_MS = 180;
+/** Avatar shows "> <" eyes this long after a hit. */
+const HURT_MS = 380;
+/** Sparkles pop around each impact, then fade. */
+const SPARKLE_MS = 520;
+
+/** 4-point sparkle star path centered on (x, y). */
+function sparklePath(x: number, y: number, s: number): string {
+  const k = s * 0.28;
+  return `M ${x} ${y - s} Q ${x + k} ${y - k} ${x + s} ${y} Q ${x + k} ${y + k} ${x} ${y + s} Q ${x - k} ${y + k} ${x - s} ${y} Q ${x - k} ${y - k} ${x} ${y - s} Z`;
+}
 
 function SplatShape({ splat, nowMs }: { splat: Splat; nowMs: number }) {
   const p = Math.min(1, Math.max(0, (nowMs - splat.createdAt) / SPLAT_GROW_MS));
   const e = easeOutBack(p);
   // drips start after the impact settles
   const dripP = Math.min(1, Math.max(0, (nowMs - splat.createdAt - 250) / 500));
+  const sparkleP = Math.min(1, Math.max(0, (nowMs - splat.createdAt) / SPARKLE_MS));
   return (
     <Group>
       {splat.blobs.map((b, i) => (
@@ -63,11 +75,29 @@ function SplatShape({ splat, nowMs }: { splat: Splat; nowMs: number }) {
             opacity={0.88}
           />
         ))}
+      {sparkleP < 1 &&
+        [0, 1, 2, 3].map((i) => {
+          const a = (splat.id * 1.7 + i * Math.PI) / 2;
+          const base = splat.blobs[0]?.r ?? 20;
+          const dist = base * (1.05 + 0.25 * sparkleP);
+          const size = base * 0.22 * Math.sin(sparkleP * Math.PI);
+          return (
+            <Path
+              key={`s${i}`}
+              path={sparklePath(
+                splat.center.x + Math.cos(a) * dist,
+                splat.center.y + Math.sin(a) * dist,
+                Math.max(0.5, size),
+              )}
+              color={i % 2 === 0 ? kawaii.sparkle : kawaii.gloss}
+            />
+          );
+        })}
     </Group>
   );
 }
 
-/** A juicy tomato: body, shading, highlight, stem — spinning in flight. */
+/** Anonymous kawaii avatar with the splats you landed on it. */
 function Opponent({
   splats,
   center,
@@ -79,21 +109,12 @@ function Opponent({
   radius: number;
   nowMs: number;
 }) {
-  const eyeOffset = radius * 0.34;
+  const last = splats[splats.length - 1];
+  const hurt = !!last && nowMs - last.createdAt < HURT_MS;
   return (
     <Group>
-      {/* anonymous avatar: just a shape, no identity (invariant 2) */}
-      <Circle cx={center.x} cy={center.y} r={radius} color={colors.surface} />
-      <Circle
-        cx={center.x}
-        cy={center.y}
-        r={radius}
-        color={colors.textDim}
-        style="stroke"
-        strokeWidth={3}
-      />
-      <Circle cx={center.x - eyeOffset} cy={center.y - radius * 0.15} r={radius * 0.1} color={colors.text} />
-      <Circle cx={center.x + eyeOffset} cy={center.y - radius * 0.15} r={radius * 0.1} color={colors.text} />
+      {/* anonymous avatar: same creature for everyone (invariant 2) */}
+      <KawaiiAvatar cx={center.x} cy={center.y} r={radius} hurt={hurt} />
       {splats.map((s) => (
         <SplatShape key={s.id} splat={s} nowMs={nowMs} />
       ))}

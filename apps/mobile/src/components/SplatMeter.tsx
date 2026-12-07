@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { COVER_THRESHOLD } from "@tomatina/shared";
-import { colors } from "../theme";
+import { colors, hudPill } from "../theme";
 
 export function SplatMeter({ label, value }: { label: string; value: number }) {
   const pct = Math.min(1, value / COVER_THRESHOLD);
@@ -18,22 +18,25 @@ export function SplatMeter({ label, value }: { label: string; value: number }) {
 
 const styles = StyleSheet.create({
   row: {
+    ...hudPill,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 3,
+    marginHorizontal: 12,
+    marginVertical: 3,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
   },
   label: {
-    color: colors.textDim,
+    color: colors.text,
     fontSize: 13,
     width: 44,
     fontWeight: "600",
   },
   track: {
     flex: 1,
-    height: 10,
-    borderRadius: 5,
+    height: 12,
+    borderRadius: 6,
     backgroundColor: colors.meterTrack,
     overflow: "hidden",
   },
@@ -43,7 +46,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.tomato,
   },
   pct: {
-    color: colors.textDim,
+    color: colors.text,
     fontSize: 12,
     width: 38,
     textAlign: "right",

@@ -10,7 +10,7 @@ import { SplatMeter } from "../components/SplatMeter";
 import { ARBattleView } from "../ar/ARBattleView";
 import { arAvailable } from "../ar/viro";
 import { BUILD_TAG } from "../buildTag";
-import { colors } from "../theme";
+import { colors, hudPill } from "../theme";
 import { REST_FROM_BOTTOM_PX } from "../game/feel";
 
 const MATCH_POINT = COVER_THRESHOLD - SPLAT_PER_HIT;
@@ -133,18 +133,16 @@ const styles = StyleSheet.create({
     left: 16,
     paddingVertical: 6,
     paddingHorizontal: 10,
+    ...hudPill,
   },
-  leaveText: { color: colors.textDim, fontSize: 14, fontWeight: "600" },
+  leaveText: { color: colors.text, fontSize: 14, fontWeight: "700" },
   cameraToggle: {
     position: "absolute",
     top: 18,
     right: 16,
     paddingVertical: 6,
     paddingHorizontal: 12,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.textDim,
-    backgroundColor: "rgba(26, 13, 10, 0.55)",
+    ...hudPill,
   },
   cameraToggleText: { fontSize: 13, color: colors.text, fontWeight: "700" },
   matchPoint: {
@@ -155,8 +153,8 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: "900",
     letterSpacing: 2,
-    textShadowColor: "#000",
-    textShadowRadius: 8,
+    textShadowColor: colors.white,
+    textShadowRadius: 10,
     textShadowOffset: { width: 0, height: 1 },
   },
   countdown: {
@@ -169,7 +167,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   countdownText: {
-    color: colors.text,
+    color: colors.white,
     fontSize: 84,
     fontWeight: "900",
     textShadowColor: colors.tomatoDeep,
@@ -177,10 +175,14 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 2 },
   },
   hint: {
+    ...hudPill,
+    overflow: "hidden",
     position: "absolute",
     bottom: 28,
     alignSelf: "center",
-    color: colors.textDim,
+    color: colors.text,
     fontSize: 13,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
   },
 });

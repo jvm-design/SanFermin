@@ -56,12 +56,13 @@ function registerAssets() {
     kawaiiGloss: { diffuseColor: "#ffffff", lightingModel: "Constant" },
     kawaiiBlush: { diffuseColor: "#ff9db0", lightingModel: "Constant" },
     tomatoTrail: { diffuseColor: "#ff6a4d55", lightingModel: "Constant" },
-    opponentWindup: { diffuseColor: "#7a2418", lightingModel: "Lambert" },
+    opponentWindup: { diffuseColor: "#ff9db0", lightingModel: "Lambert" },
     tomatoStem: { diffuseColor: "#6cc04a", lightingModel: "Lambert" },
-    opponentBody: { diffuseColor: "#2a1612", lightingModel: "Lambert" },
-    opponentEye: { diffuseColor: "#fff4ee", lightingModel: "Constant" },
-    splatA: { diffuseColor: "#c83a2a", lightingModel: "Lambert" },
-    splatB: { diffuseColor: "#a52d20", lightingModel: "Lambert" },
+    // kawaii anonymous avatar (decision 0011), mirrors theme.ts `kawaii`
+    opponentBody: { diffuseColor: "#c9b6ff", lightingModel: "Lambert" },
+    opponentEar: { diffuseColor: "#a993f0", lightingModel: "Lambert" },
+    splatA: { diffuseColor: "#ff5a4e", lightingModel: "Lambert" },
+    splatB: { diffuseColor: "#e8483e", lightingModel: "Lambert" },
   });
 }
 
@@ -319,20 +320,52 @@ function buildScene(getInput: () => SceneInput) {
           position={[OPPONENT_POS[0], OPPONENT_POS[1] + bobY, OPPONENT_POS[2]]}
           scale={[1 + squashK + puff, 1 - squashK + puff, 1 + squashK + puff]}
         >
+          {/* children list stays STABLE (no conditional nodes): Viro crashes
+              on index-shifting inserts — expressions are prop changes only */}
           <ViroSphere
             radius={OPPONENT_RADIUS_M}
             materials={[windupK > 0.5 ? "opponentWindup" : "opponentBody"]}
           />
-          <ViroSphere
-            radius={0.05}
-            position={[-0.12, 0.06, OPPONENT_RADIUS_M * 0.82]}
-            materials={["opponentEye"]}
-          />
-          <ViroSphere
-            radius={0.05}
-            position={[0.12, 0.06, OPPONENT_RADIUS_M * 0.82]}
-            materials={["opponentEye"]}
-          />
+          {/* ears */}
+          {[-1, 1].map((side) => (
+            <ViroSphere
+              key={`ear${side}`}
+              radius={OPPONENT_RADIUS_M * 0.26}
+              position={[side * OPPONENT_RADIUS_M * 0.6, OPPONENT_RADIUS_M * 0.78, 0]}
+              materials={["opponentEar"]}
+            />
+          ))}
+          {/* eyes: sparkly, squeezed shut ("> <") while hit */}
+          {[-1, 1].map((side) => (
+            <ViroNode
+              key={`eye${side}`}
+              position={[side * OPPONENT_RADIUS_M * 0.34, OPPONENT_RADIUS_M * 0.06, OPPONENT_RADIUS_M * 0.86]}
+              scale={[1, squashK > 0 ? 0.22 : 1, 1]}
+            >
+              <ViroNode scale={[1, 1.1, 0.5]}>
+                <ViroSphere radius={OPPONENT_RADIUS_M * 0.14} materials={["kawaiiInk"]} />
+              </ViroNode>
+              <ViroSphere
+                radius={OPPONENT_RADIUS_M * 0.055}
+                position={[OPPONENT_RADIUS_M * 0.05, OPPONENT_RADIUS_M * 0.05, OPPONENT_RADIUS_M * 0.07]}
+                materials={["kawaiiGloss"]}
+              />
+            </ViroNode>
+          ))}
+          {/* blush */}
+          {[-1, 1].map((side) => (
+            <ViroNode
+              key={`blush${side}`}
+              position={[side * OPPONENT_RADIUS_M * 0.55, -OPPONENT_RADIUS_M * 0.14, OPPONENT_RADIUS_M * 0.8]}
+              scale={[1, 0.55, 0.3]}
+            >
+              <ViroSphere radius={OPPONENT_RADIUS_M * 0.13} materials={["kawaiiBlush"]} />
+            </ViroNode>
+          ))}
+          {/* little smile */}
+          <ViroNode position={[0, -OPPONENT_RADIUS_M * 0.22, OPPONENT_RADIUS_M * 0.93]} scale={[1.6, 0.45, 0.3]}>
+            <ViroSphere radius={OPPONENT_RADIUS_M * 0.06} materials={["kawaiiInk"]} />
+          </ViroNode>
           {/* splats you landed: flattened blobs popping onto the avatar */}
           {view.opponentSplats.map((s) => {
             const grow = Math.min(1, (nowMs - s.createdAt) / SPLAT_GROW_MS);

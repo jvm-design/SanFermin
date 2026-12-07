@@ -1,6 +1,7 @@
 import { Splat, Vec2 } from "./types";
 
-const SPLAT_COLORS = ["#c83a2a", "#d84432", "#b3321f", "#a52d20"];
+/** Kawaii juice: brighter, candy-like reds (decision 0011). */
+const SPLAT_COLORS = ["#ff5a4e", "#ff6b5c", "#f2473d", "#e8483e"];
 
 let nextId = 1;
 

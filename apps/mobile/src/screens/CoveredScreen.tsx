@@ -43,21 +43,21 @@ export function CoveredScreen({ outcome, onContinue }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.tomatoDeep,
+    backgroundColor: colors.tomato,
     alignItems: "center",
     justifyContent: "center",
     padding: 32,
     gap: 12,
   },
   emoji: { fontSize: 64 },
-  title: { color: colors.text, fontSize: 32, fontWeight: "800", textAlign: "center" },
-  subtitle: { color: "#f4c9bf", fontSize: 16, textAlign: "center", lineHeight: 22 },
+  title: { color: colors.white, fontSize: 32, fontWeight: "800", textAlign: "center" },
+  subtitle: { color: "#ffe6e2", fontSize: 16, textAlign: "center", lineHeight: 22 },
   button: {
     marginTop: 26,
-    backgroundColor: colors.text,
+    backgroundColor: colors.white,
     paddingHorizontal: 40,
     paddingVertical: 14,
     borderRadius: 28,
   },
-  buttonText: { color: colors.tomatoDeep, fontSize: 18, fontWeight: "700" },
+  buttonText: { color: colors.tomato, fontSize: 18, fontWeight: "700" },
 });

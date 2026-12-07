@@ -27,10 +27,20 @@ Skia) and in AR (`Tomato3D` in `ar/ARBattleView.tsx`, Viro primitives):
 
 Palette lives in `theme.ts` (`kawaii`); Viro materials mirror it.
 
-## Not changed yet (founder to decide)
+## v2 — everything kawaii (founder: "yes, all kawaii")
 
-The opponent avatar (dark ball with eyes), the splats and the app's dark
-UI palette. Kawaii-ifying them is the natural next step if v1 lands.
+- **Opponent avatar** (2D `components/KawaiiAvatar.tsx`, AR in
+  `ARBattleView.tsx`): a round lavender creature (`#c9b6ff`) with ears,
+  sparkly eyes, blush and a smile; "> <" / squeezed eyes right after a
+  hit; turns pink during the wind-up. Still the SAME creature for
+  everyone — anonymity (invariant 2) unchanged.
+- **Splats:** brighter candy reds; 2D impacts pop 4 sparkle stars.
+- **UI:** light palette (cream `#fff4ef`, soft pink, cocoa text) replaces
+  the dark brown theme; dark status bar; HUD meters, buttons and hint sit
+  in white pills (`hudPill`) so they stay readable over the camera feed;
+  covered screen is tomato red with white text.
+- AR avatar keeps a STABLE children list (expressions are prop changes
+  only), per the Viro key gotcha below.
 
 ## Gotcha: stable React keys under Viro
 

@@ -62,7 +62,7 @@ export default function App() {
 
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       {screen.name === "home" && (
         <HomeScreen
           onFindNearby={() =>
