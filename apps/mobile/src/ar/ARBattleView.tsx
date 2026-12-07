@@ -50,10 +50,14 @@ function registerAssets() {
   if (registered || !Viro) return;
   registered = true;
   Viro.ViroMaterials.createMaterials({
-    tomatoBody: { diffuseColor: "#e0432f", lightingModel: "Lambert" },
+    // kawaii palette (decision 0011), mirrors `kawaii` in theme.ts
+    tomatoBody: { diffuseColor: "#ff5a4e", lightingModel: "Lambert" },
+    kawaiiInk: { diffuseColor: "#2b1a1a", lightingModel: "Constant" },
+    kawaiiGloss: { diffuseColor: "#ffffff", lightingModel: "Constant" },
+    kawaiiBlush: { diffuseColor: "#ff9db0", lightingModel: "Constant" },
     tomatoTrail: { diffuseColor: "#ff6a4d55", lightingModel: "Constant" },
     opponentWindup: { diffuseColor: "#7a2418", lightingModel: "Lambert" },
-    tomatoStem: { diffuseColor: "#5d8a3a", lightingModel: "Lambert" },
+    tomatoStem: { diffuseColor: "#6cc04a", lightingModel: "Lambert" },
     opponentBody: { diffuseColor: "#2a1612", lightingModel: "Lambert" },
     opponentEye: { diffuseColor: "#fff4ee", lightingModel: "Constant" },
     splatA: { diffuseColor: "#c83a2a", lightingModel: "Lambert" },
@@ -94,6 +98,13 @@ function buildScene(getInput: () => SceneInput) {
     ViroText,
   } = Viro;
 
+  const LEAVES = [0, 1, 2, 3, 4];
+
+  /**
+   * Kawaii tomato (decision 0011). Its face is on +z, i.e. toward the
+   * camera (tomatoes always sit at negative z). It never spins — that would
+   * hide the face — `spinDeg` only drives a small side-to-side wobble.
+   */
   function Tomato3D({
     position,
     r,
@@ -103,15 +114,52 @@ function buildScene(getInput: () => SceneInput) {
     r: number;
     spinDeg: number;
   }) {
+    const wobbleDeg = Math.sin((spinDeg * Math.PI) / 180) * 14;
+    const eyeX = r * 0.33;
     return (
-      <ViroNode position={position} rotation={[spinDeg, 0, spinDeg * 0.6]}>
-        {/* slightly flattened sphere reads as a tomato, not a ball */}
-        <ViroNode scale={[1, 0.88, 1]}>
+      <ViroNode position={position} rotation={[0, 0, wobbleDeg]}>
+        {/* squat glossy body */}
+        <ViroNode scale={[1.08, 0.92, 1.0]}>
           <ViroSphere radius={r} materials={["tomatoBody"]} />
         </ViroNode>
-        <ViroSphere radius={r * 0.24} position={[0, r * 0.85, 0]} materials={["tomatoStem"]} />
-        <ViroSphere radius={r * 0.14} position={[-r * 0.3, r * 0.78, 0]} materials={["tomatoStem"]} />
-        <ViroSphere radius={r * 0.14} position={[r * 0.3, r * 0.78, 0]} materials={["tomatoStem"]} />
+        <ViroNode position={[-r * 0.42, r * 0.42, r * 0.62]} scale={[1, 0.6, 0.35]}>
+          <ViroSphere radius={r * 0.2} materials={["kawaiiGloss"]} />
+        </ViroNode>
+        {/* 5-leaf crown + stem */}
+        {LEAVES.map((i) => {
+          const a = (i * 2 * Math.PI) / 5;
+          return (
+            <ViroNode
+              key={i}
+              position={[Math.cos(a) * r * 0.3, r * 0.86, Math.sin(a) * r * 0.3]}
+              rotation={[0, (-a * 180) / Math.PI, -25]}
+              scale={[1, 0.28, 0.5]}
+            >
+              <ViroSphere radius={r * 0.3} materials={["tomatoStem"]} />
+            </ViroNode>
+          );
+        })}
+        <ViroSphere radius={r * 0.09} position={[0, r * 1.02, 0]} materials={["tomatoStem"]} />
+        {/* eyes with sparkles */}
+        {[-eyeX, eyeX].map((ex) => (
+          <ViroNode key={ex} position={[ex, r * 0.04, r * 0.86]}>
+            <ViroNode scale={[1, 1.1, 0.5]}>
+              <ViroSphere radius={r * 0.17} materials={["kawaiiInk"]} />
+            </ViroNode>
+            <ViroSphere radius={r * 0.065} position={[r * 0.06, r * 0.06, r * 0.08]} materials={["kawaiiGloss"]} />
+            <ViroSphere radius={r * 0.03} position={[-r * 0.05, -r * 0.06, r * 0.08]} materials={["kawaiiGloss"]} />
+          </ViroNode>
+        ))}
+        {/* blush */}
+        {[-1, 1].map((side) => (
+          <ViroNode key={side} position={[side * r * 0.55, -r * 0.16, r * 0.78]} scale={[1, 0.55, 0.3]}>
+            <ViroSphere radius={r * 0.15} materials={["kawaiiBlush"]} />
+          </ViroNode>
+        ))}
+        {/* tiny mouth */}
+        <ViroNode position={[0, -r * 0.24, r * 0.9]} scale={[1, 0.45, 0.3]}>
+          <ViroSphere radius={r * 0.08} materials={["kawaiiInk"]} />
+        </ViroNode>
       </ViroNode>
     );
   }

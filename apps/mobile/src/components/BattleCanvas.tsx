@@ -5,6 +5,7 @@ import { COVER_THRESHOLD } from "@tomatina/shared";
 import { BattleLayout, BattleViewState, Projectile, Splat, Vec2 } from "../game/types";
 import { colors } from "../theme";
 import { incomingPhase } from "../game/feel";
+import { KawaiiTomato } from "./KawaiiTomato";
 
 function projectilePosition(p: Projectile, nowMs: number): { pos: Vec2; t: number } {
   // incoming: hold at the opponent during the wind-up, then travel
@@ -67,29 +68,6 @@ function SplatShape({ splat, nowMs }: { splat: Splat; nowMs: number }) {
 }
 
 /** A juicy tomato: body, shading, highlight, stem — spinning in flight. */
-function Tomato({
-  x,
-  y,
-  r,
-  spin,
-}: {
-  x: number;
-  y: number;
-  r: number;
-  spin: number;
-}) {
-  return (
-    <Group transform={[{ rotate: spin }]} origin={{ x, y }}>
-      <Circle cx={x} cy={y + r * 0.12} r={r * 0.96} color={colors.tomatoDark} />
-      <Circle cx={x} cy={y} r={r} color={colors.tomato} />
-      <Circle cx={x - r * 0.34} cy={y - r * 0.34} r={r * 0.26} color="#f08573" opacity={0.8} />
-      <Circle cx={x} cy={y - r * 0.92} r={r * 0.2} color={colors.stem} />
-      <Circle cx={x - r * 0.28} cy={y - r * 0.82} r={r * 0.13} color={colors.stem} />
-      <Circle cx={x + r * 0.28} cy={y - r * 0.82} r={r * 0.13} color={colors.stem} />
-    </Group>
-  );
-}
-
 function Opponent({
   splats,
   center,
@@ -176,8 +154,9 @@ export function BattleCanvas({ view, layout, nowMs, held, mode = "full" }: Props
             const windup =
               p.direction === "incoming" && t === 0 ? incomingPhase(p, nowMs).windup : 1;
             const r = p.direction === "outgoing" ? 22 - 14 * t : (10 + 52 * t) * (0.4 + 0.6 * windup);
-            const spin = (p.direction === "outgoing" ? 7 : 4.5) * t + (p.id % 7);
-            return <Tomato key={p.id} x={pos.x} y={pos.y} r={r} spin={spin} />;
+            // kawaii tomatoes wobble instead of spinning: the face stays readable
+            const wobble = Math.sin(nowMs / 90 + p.id) * 0.25;
+            return <KawaiiTomato key={p.id} x={pos.x} y={pos.y} r={r} wobble={wobble} />;
           })}
 
         {/* splats covering YOUR view — this is the splat meter made visible */}
@@ -194,7 +173,13 @@ export function BattleCanvas({ view, layout, nowMs, held, mode = "full" }: Props
             return (
               <Group>
                 <Circle cx={hx} cy={hy + r * 0.2} r={r * 1.02} color="#000000" opacity={0.25} />
-                <Tomato x={hx} y={hy} r={r} spin={held.active ? Math.sin(nowMs / 300) * 0.15 : 0} />
+                <KawaiiTomato
+                  x={hx}
+                  y={hy}
+                  r={r}
+                  wobble={held.active ? Math.sin(nowMs / 300) * 0.15 : 0}
+                  happy={held.active}
+                />
               </Group>
             );
           })()}
