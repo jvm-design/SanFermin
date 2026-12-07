@@ -50,3 +50,19 @@ lob of about a second, a clear tell, a calm opponent.
   into `BASE` and keep or drop the tuner.
 
 The online meter lag noted above grows to ~1.7 s with v2 pacing.
+
+## v3 — visible outgoing lob + iOS home gesture (same day)
+
+Founder playtest of v2: "I want to see my tomato travel to the other
+player with its trajectory" and "careful with the gesture: on iPhone it
+can close the app and go back to the home screen".
+
+- Your tomato (AR) now leaves from where your finger released, flies at
+  near-constant speed (no ease-out, which made it vanish in the first
+  frames), is bigger (6.5 → 8.5 cm) and has the same 3-ghost trail as
+  incoming tomatoes.
+- Resting tomato moved from 90 px to 190 px above the bottom edge
+  (`REST_FROM_BOTTOM_PX`), out of the home-indicator zone.
+- Native: `withSceneLifecycle.js` defers the bottom screen edge
+  (`preferredScreenEdgesDeferringSystemGestures = .bottom`), the standard
+  game behavior: the first swipe only reveals the home bar.

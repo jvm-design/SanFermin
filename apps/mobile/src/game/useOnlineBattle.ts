@@ -20,7 +20,7 @@ import { supabase } from "../lib/supabase";
 import { battleSession } from "./battleSession";
 import { makeOpponentSplat, makeScreenSplat } from "./splats";
 import { sfx } from "./sfx";
-import { incomingFlightMs, outgoingFlightMs } from "./feel";
+import { incomingFlightMs, outgoingFlightMs, REST_FROM_BOTTOM_PX } from "./feel";
 import { BattleLayout, BattleViewState, RoundOutcome } from "./types";
 
 /** Pause on the fully covered screen before moving to the result. */
@@ -301,7 +301,7 @@ export function useOnlineBattle(
         {
           id: nextProjectileId.current++,
           direction: "outgoing",
-          from: opts?.from ?? { x: layout.width / 2, y: layout.height - 90 },
+          from: opts?.from ?? { x: layout.width / 2, y: layout.height - REST_FROM_BOTTOM_PX },
           to: {
             x:
               layout.opponentCenter.x +

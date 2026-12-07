@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { COUNTDOWN_MS, COVER_THRESHOLD, SPLAT_PER_HIT } from "@tomatina/shared";
 import { makeOpponentSplat, makeScreenSplat } from "./splats";
 import { sfx } from "./sfx";
-import { incomingFlightMs, opponentThrowDelayMs, outgoingFlightMs } from "./feel";
+import { incomingFlightMs, opponentThrowDelayMs, outgoingFlightMs, REST_FROM_BOTTOM_PX } from "./feel";
 import {
   BattleLayout,
   BattlePhase,
@@ -179,7 +179,7 @@ export function useBattle(
       {
         id: nextProjectileId.current++,
         direction: "outgoing",
-        from: opts?.from ?? { x: layout.width / 2, y: layout.height - 90 },
+        from: opts?.from ?? { x: layout.width / 2, y: layout.height - REST_FROM_BOTTOM_PX },
         to: {
           x:
             layout.opponentCenter.x +

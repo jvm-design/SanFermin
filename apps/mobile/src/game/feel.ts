@@ -24,6 +24,13 @@ const BASE = {
   opponentThrowMaxMs: 4000,
 };
 
+/**
+ * Resting tomato: distance from the bottom edge (px). Kept well above the
+ * iOS home-indicator zone (~34 px + gesture slop): flicking up from near
+ * the bottom edge sent the founder back to the iPhone home screen.
+ */
+export const REST_FROM_BOTTOM_PX = 190;
+
 export const feelTuning = { tempo: 1 };
 
 export const TEMPO_MIN = 0.5;

@@ -33,6 +33,10 @@ const WINDUP_POS: [number, number, number] = [0.28, OPPONENT_POS[1] + 0.55, OPPO
 const INCOMING_END_Z = -0.35;
 const INCOMING_R_START = 0.09;
 const INCOMING_R_END = 0.16;
+/** Your tomato starts here (just below the camera) and lobs this high. */
+const OUTGOING_START: [number, number, number] = [0, -0.3, -0.45];
+const OUTGOING_ARC_M = 0.8;
+const OUTGOING_R = 0.085;
 /** Trail ghosts behind an incoming tomato: progress lag of each ghost. */
 const TRAIL_LAGS = [0.06, 0.12, 0.18];
 const OPPONENT_RADIUS_M = 0.35;
@@ -63,10 +67,6 @@ function easeOutBack(p: number): number {
   return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
 }
 
-function projectileProgress(p: Projectile, nowMs: number): number {
-  const t = Math.min(1, Math.max(0, (nowMs - p.startedAt) / p.durationMs));
-  return 1 - (1 - t) * (1 - t);
-}
 
 /** Deterministic point on the avatar's front hemisphere from the splat id. */
 function splatSpot(id: number): [number, number, number] {
@@ -170,6 +170,46 @@ function buildScene(getInput: () => SceneInput) {
     );
   }
 
+  /** Where your tomato is at linear progress t (0..1): a Pokémon-GO lob. */
+  function outgoingPos(t: number, p: Projectile): [number, number, number] {
+    const w = Math.max(1, layoutRef.width);
+    const fromX = ((p.from.x / w) - 0.5) * 0.35;
+    const toX = ((p.to.x / w) - 0.5) * 2 * SPREAD_M;
+    const arc = Math.sin(t * Math.PI) * OUTGOING_ARC_M;
+    return [
+      fromX + (toX - fromX) * t,
+      OUTGOING_START[1] + (OPPONENT_POS[1] - OUTGOING_START[1]) * t + arc,
+      OUTGOING_START[2] + (OPPONENT_POS[2] + OPPONENT_RADIUS_M - OUTGOING_START[2]) * t,
+    ];
+  }
+
+  /**
+   * Your throw: leaves from where your finger released, lobs toward the
+   * opponent at near-constant speed (no ease-out: it must stay readable)
+   * with the same ghost trail as incoming tomatoes.
+   */
+  function OutgoingTomato({ p, nowMs }: { p: Projectile; nowMs: number }) {
+    const t = Math.min(1, Math.max(0, (nowMs - p.startedAt) / p.durationMs));
+    const spinDeg = t * 720 + ((p.id * 53) % 360);
+    return (
+      <ViroNode>
+        {TRAIL_LAGS.map((lag, i) => {
+          const tt = t - lag;
+          if (tt <= 0) return null;
+          return (
+            <ViroSphere
+              key={i}
+              position={outgoingPos(tt, p)}
+              radius={OUTGOING_R * (0.7 - i * 0.15)}
+              materials={["tomatoTrail"]}
+            />
+          );
+        })}
+        <Tomato3D position={outgoingPos(t, p)} r={OUTGOING_R} spinDeg={spinDeg} />
+      </ViroNode>
+    );
+  }
+
   return function ARBattleScene() {
     const [, setTick] = useState(0);
     const [tracking, setTracking] = useState(true);
@@ -202,8 +242,6 @@ function buildScene(getInput: () => SceneInput) {
     const windupK = opponentWindup(view.projectiles, nowMs);
     const puff = windupK * 0.14 * (0.85 + 0.15 * Math.sin(nowMs / 45));
 
-    const lateral = (x: number) =>
-      ((x / Math.max(1, layoutWidth)) - 0.5) * 2 * SPREAD_M;
 
     const onTracking = (state: unknown) => {
       // 3 = NORMAL in Viro's ViroTrackingStateConstants
@@ -267,17 +305,8 @@ function buildScene(getInput: () => SceneInput) {
 
         {/* tomatoes in flight, both directions, spinning with a lob arc */}
         {view.projectiles.map((p) => {
-          const e = projectileProgress(p, nowMs);
-          const arc = Math.sin(e * Math.PI) * 0.8;
-          const spinDeg = e * 720 + ((p.id * 53) % 360);
           if (p.direction === "outgoing") {
-            const lx = lateral(p.to.x);
-            const pos: [number, number, number] = [
-              lx * e,
-              -0.35 + (OPPONENT_POS[1] + 0.35) * e + arc,
-              -0.35 + (OPPONENT_POS[2] + 0.35) * e,
-            ];
-            return <Tomato3D key={p.id} position={pos} r={0.065} spinDeg={spinDeg} />;
+            return <OutgoingTomato key={p.id} p={p} nowMs={nowMs} />;
           } else {
             return <IncomingTomato key={p.id} p={p} nowMs={nowMs} />;
           }

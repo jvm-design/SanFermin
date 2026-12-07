@@ -12,6 +12,7 @@ import { ARBattleView } from "../ar/ARBattleView";
 import { arAvailable } from "../ar/viro";
 import { BUILD_TAG } from "../buildTag";
 import { colors } from "../theme";
+import { REST_FROM_BOTTOM_PX } from "../game/feel";
 
 const MATCH_POINT = COVER_THRESHOLD - SPLAT_PER_HIT;
 
@@ -26,7 +27,7 @@ export function BattleScreen({ onRoundEnd, onLeave }: Props) {
   const { width, height } = useWindowDimensions();
   const battle = useBattle(width, height, onRoundEnd);
 
-  const restPos = useMemo(() => ({ x: width / 2, y: height - 90 }), [width, height]);
+  const restPos = useMemo(() => ({ x: width / 2, y: height - REST_FROM_BOTTOM_PX }), [width, height]);
   const { throwTomato } = battle;
   const handleThrow = useCallback(
     (r: ThrowRelease) => {

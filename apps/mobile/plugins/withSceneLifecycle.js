@@ -28,6 +28,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     options connectionOptions: UIScene.ConnectionOptions
   ) {
     UIApplication.tomatinaInstallOrientationFix()
+    UIViewController.tomatinaInstallDeferBottomEdge()
     guard let windowScene = scene as? UIWindowScene,
           let appDelegate = UIApplication.shared.delegate as? AppDelegate,
           let window = appDelegate.window else { return }
@@ -83,6 +84,25 @@ extension UIApplication {
     guard !Once.done,
           let a = class_getInstanceMethod(UIApplication.self, NSSelectorFromString("statusBarOrientation")),
           let b = class_getInstanceMethod(UIApplication.self, #selector(UIApplication.tomatina_statusBarOrientation))
+    else { return }
+    Once.done = true
+    method_exchangeImplementations(a, b)
+  }
+}
+
+// The throw is an upward flick, which near the bottom edge triggers the iOS
+// "go home" gesture (founder playtest). Like most games, defer the bottom
+// edge: the first swipe only reveals the home bar, a second one leaves.
+extension UIViewController {
+  @objc func tomatina_preferredScreenEdgesDeferringSystemGestures() -> UIRectEdge {
+    return .bottom
+  }
+
+  static func tomatinaInstallDeferBottomEdge() {
+    struct Once { static var done = false }
+    guard !Once.done,
+          let a = class_getInstanceMethod(UIViewController.self, #selector(getter: UIViewController.preferredScreenEdgesDeferringSystemGestures)),
+          let b = class_getInstanceMethod(UIViewController.self, #selector(UIViewController.tomatina_preferredScreenEdgesDeferringSystemGestures))
     else { return }
     Once.done = true
     method_exchangeImplementations(a, b)
