@@ -1,6 +1,6 @@
 # 0010 — Incoming tomato readability (wind-up + slower lob)
 
-Date: 2026-12-07. Status: v2 implemented, pending founder playtest.
+Date: 2026-12-07. Status: DONE — validated by the founder on iPhone (v4).
 
 ## Context
 
@@ -79,3 +79,10 @@ the live clock, which is why incoming hits did show on your screen.
 Fix: `ARBattleView` builds the scene once and reads the latest props
 through a ref, with `nowMs = Date.now()` (same clock as the battle hooks).
 v1–v3 changes were never actually visible in AR before this fix.
+
+## Outcome
+
+Founder: "I see everything" (trajectories both ways, hits on the
+opponent) and "the current speed is the right one". The v2 values in
+`feel.ts` (`BASE`, tempo ×1.0) are final. The dev tempo tuner was removed
+from the battle screen; `feelTuning.tempo` remains as a single knob.

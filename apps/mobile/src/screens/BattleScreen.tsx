@@ -7,7 +7,6 @@ import { ThrowRelease, useThrowGesture } from "../game/useThrowGesture";
 import { BattleCanvas } from "../components/BattleCanvas";
 import { CameraBackdrop } from "../components/CameraBackdrop";
 import { SplatMeter } from "../components/SplatMeter";
-import { TempoTuner } from "../components/TempoTuner";
 import { ARBattleView } from "../ar/ARBattleView";
 import { arAvailable } from "../ar/viro";
 import { BUILD_TAG } from "../buildTag";
@@ -88,8 +87,6 @@ export function BattleScreen({ onRoundEnd, onLeave }: Props) {
           {cameraOn ? "🎥 AR on" : "📷 AR off"}
         </Text>
       </Pressable>
-
-      <TempoTuner />
 
       {matchPoint && (
         <Text style={styles.matchPoint} pointerEvents="none">

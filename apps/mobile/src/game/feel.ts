@@ -8,9 +8,10 @@ import { Projectile } from "./types";
  * throws, and a calm opponent cadence. Shared by practice and online
  * battles and by both renderers.
  *
- * Every duration is multiplied by `feelTuning.tempo` at the moment a
- * projectile is created, so the dev tuner on the battle screen can speed
- * the whole battle up or slow it down live (>1 = slower).
+ * Founder validated these values on device as final (tempo ×1.0,
+ * 2026-12-07). `feelTuning.tempo` scales every duration at projectile
+ * creation (>1 = slower); it stays at 1 — kept as a single knob for
+ * future tuning sessions.
  */
 const BASE = {
   /** Opponent wind-up: tomato grows above its head, avatar puffs up. */
