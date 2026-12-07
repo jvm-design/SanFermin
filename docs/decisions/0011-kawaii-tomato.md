@@ -1,6 +1,6 @@
 # 0011 — Kawaii tomato art direction
 
-Date: 2026-12-07. Status: v1 implemented, pending founder playtest.
+Date: 2026-12-07. Status: v1 running on iPhone (founder: "it works").
 
 ## Context
 
@@ -31,3 +31,11 @@ Palette lives in `theme.ts` (`kawaii`); Viro materials mirror it.
 
 The opponent avatar (dark ball with eyes), the splats and the app's dark
 UI palette. Kawaii-ifying them is the natural next step if v1 lands.
+
+## Gotcha: stable React keys under Viro
+
+v1 keyed the 3D eyes by their position (`key={ex}`), which changes every
+frame as an incoming tomato grows. React remounted them each frame and
+Viro crashed in `-[VRTView insertReactSubview:atIndex:]` (SIGABRT, index
+out of bounds) as soon as a battle started. Always key Viro children by
+stable ids (fixed in 246f72d).
