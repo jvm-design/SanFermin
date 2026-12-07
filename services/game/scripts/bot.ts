@@ -20,8 +20,9 @@ import {
   ThrowEvent,
 } from "@tomatina/protocol";
 
-const THROW_MIN_MS = 1200;
-const THROW_MAX_MS = 2400;
+// Same cadence as the practice bot (founder-validated pacing, decision 0010).
+const THROW_MIN_MS = 2500;
+const THROW_MAX_MS = 4000;
 
 const args = process.argv.slice(2);
 const code = args.find((a) => !a.startsWith("--"));
