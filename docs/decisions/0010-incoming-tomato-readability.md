@@ -1,0 +1,35 @@
+# 0010 — Incoming tomato readability (wind-up + slower lob)
+
+Date: 2026-12-07. Status: implemented, pending founder playtest.
+
+## Context
+
+First true-AR playtest on iPhone (founder, solo battle): the opponent
+avatar is visible, but "I can't see the trajectory of the tomatoes I
+receive, so I don't know where to throw". Incoming tomatoes flew 650 ms
+from 2.5 m, starting 10 cm wide, with no warning before the throw.
+
+## Decision
+
+Client-side feel change only, shared by practice and online battles and
+by both renderers (`apps/mobile/src/game/feel.ts`):
+
+- **Wind-up tell, 450 ms:** a tomato grows and wobbles above the
+  opponent's head while the avatar puffs up and reddens.
+- **Slower travel, 850 ms** (total 1.3 s instead of 0.65 s), bigger
+  tomato (9 → 16 cm), a lob arc and a 3-ghost trail.
+- Lands just in front of the camera (z = -0.35 m) instead of behind it,
+  so the last frames are visible.
+- Opponent anchor moved from 2.5 m to 3 m for more depth to read the lob.
+
+The 2D canvas (Expo Go fallback) gets the same wind-up/travel split.
+
+## Known trade-off (follow-up)
+
+The server applies the hit to the splat meter as soon as the throw is
+received (`BattleRoom.ts`, `opponent.splat + SPLAT_PER_HIT`). Online, your
+meter now rises ~1.3 s before the tomato visually lands (was ~0.65 s).
+Fix if it feels wrong in a 2-player test: have the server apply the hit
+after `INCOMING_FLIGHT_MS` (move the constant to `packages/shared`),
+which also delays round end. Not done now: practice battle is unaffected,
+and the server stays authoritative either way.

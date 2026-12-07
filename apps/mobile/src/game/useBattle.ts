@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { COUNTDOWN_MS, COVER_THRESHOLD, SPLAT_PER_HIT } from "@tomatina/shared";
 import { makeOpponentSplat, makeScreenSplat } from "./splats";
 import { sfx } from "./sfx";
+import { INCOMING_FLIGHT_MS } from "./feel";
 import {
   BattleLayout,
   BattlePhase,
@@ -12,7 +13,6 @@ import {
 } from "./types";
 
 const OUTGOING_FLIGHT_MS = 420;
-const INCOMING_FLIGHT_MS = 650;
 /** Min ms between player throws — keeps the feel deliberate, not mashy. */
 const THROW_COOLDOWN_MS = 280;
 const OPPONENT_THROW_MIN_MS = 1400;

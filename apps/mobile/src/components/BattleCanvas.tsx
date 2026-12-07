@@ -4,9 +4,14 @@ import { Canvas, Circle, Group, RoundedRect } from "@shopify/react-native-skia";
 import { COVER_THRESHOLD } from "@tomatina/shared";
 import { BattleLayout, BattleViewState, Projectile, Splat, Vec2 } from "../game/types";
 import { colors } from "../theme";
+import { incomingPhase } from "../game/feel";
 
 function projectilePosition(p: Projectile, nowMs: number): { pos: Vec2; t: number } {
-  const t = Math.min(1, Math.max(0, (nowMs - p.startedAt) / p.durationMs));
+  // incoming: hold at the opponent during the wind-up, then travel
+  const t =
+    p.direction === "incoming"
+      ? incomingPhase(p, nowMs).travel
+      : Math.min(1, Math.max(0, (nowMs - p.startedAt) / p.durationMs));
   // ease-out so impacts feel weighty
   const e = 1 - (1 - t) * (1 - t);
   return {
@@ -168,7 +173,9 @@ export function BattleCanvas({ view, layout, nowMs, held, mode = "full" }: Props
           view.projectiles.map((p) => {
             const { pos, t } = projectilePosition(p, nowMs);
             // outgoing tomatoes shrink into the distance, incoming ones grow at you
-            const r = p.direction === "outgoing" ? 22 - 14 * t : 10 + 52 * t;
+            const windup =
+              p.direction === "incoming" && t === 0 ? incomingPhase(p, nowMs).windup : 1;
+            const r = p.direction === "outgoing" ? 22 - 14 * t : (10 + 52 * t) * (0.4 + 0.6 * windup);
             const spin = (p.direction === "outgoing" ? 7 : 4.5) * t + (p.id % 7);
             return <Tomato key={p.id} x={pos.x} y={pos.y} r={r} spin={spin} />;
           })}

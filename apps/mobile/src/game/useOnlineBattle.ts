@@ -20,10 +20,10 @@ import { supabase } from "../lib/supabase";
 import { battleSession } from "./battleSession";
 import { makeOpponentSplat, makeScreenSplat } from "./splats";
 import { sfx } from "./sfx";
+import { INCOMING_FLIGHT_MS } from "./feel";
 import { BattleLayout, BattleViewState, RoundOutcome } from "./types";
 
 const OUTGOING_FLIGHT_MS = 420;
-const INCOMING_FLIGHT_MS = 650;
 /** Pause on the fully covered screen before moving to the result. */
 const ROUND_END_LINGER_MS = 1100;
 

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 import { BattleViewState, Projectile } from "../game/types";
 import { Viro } from "./viro";
+import { incomingPhase, opponentWindup } from "../game/feel";
 
 /**
  * True-AR renderer of the battle view-model (founder decision 0007) — v2.
@@ -24,8 +25,16 @@ interface SceneInput {
   layoutHeight: number;
 }
 
-/** Opponent anchor in camera-start space (meters): 2.5 m ahead, eye level. */
-const OPPONENT_POS: [number, number, number] = [0, -0.1, -2.5];
+/** Opponent anchor in camera-start space (meters): 3 m ahead, eye level. */
+const OPPONENT_POS: [number, number, number] = [0, -0.1, -3.0];
+/** Incoming tomatoes are held here (above the head) during the wind-up. */
+const WINDUP_POS: [number, number, number] = [0.28, OPPONENT_POS[1] + 0.55, OPPONENT_POS[2]];
+/** Incoming tomatoes stop just in front of the camera (camera is at z=0). */
+const INCOMING_END_Z = -0.35;
+const INCOMING_R_START = 0.09;
+const INCOMING_R_END = 0.16;
+/** Trail ghosts behind an incoming tomato: progress lag of each ghost. */
+const TRAIL_LAGS = [0.06, 0.12, 0.18];
 const OPPONENT_RADIUS_M = 0.35;
 /** Screen-space aim maps to this lateral spread (meters). */
 const SPREAD_M = 0.9;
@@ -38,6 +47,8 @@ function registerAssets() {
   registered = true;
   Viro.ViroMaterials.createMaterials({
     tomatoBody: { diffuseColor: "#e0432f", lightingModel: "Lambert" },
+    tomatoTrail: { diffuseColor: "#ff6a4d55", lightingModel: "Constant" },
+    opponentWindup: { diffuseColor: "#7a2418", lightingModel: "Lambert" },
     tomatoStem: { diffuseColor: "#5d8a3a", lightingModel: "Lambert" },
     opponentBody: { diffuseColor: "#2a1612", lightingModel: "Lambert" },
     opponentEye: { diffuseColor: "#fff4ee", lightingModel: "Constant" },
@@ -72,6 +83,8 @@ function splatSpot(id: number): [number, number, number] {
 }
 
 function buildScene(getInput: () => SceneInput) {
+  /** Latest layout, read by IncomingTomato (kept out of its props). */
+  const layoutRef = { width: 1, height: 1 };
   const {
     ViroARScene,
     ViroAmbientLight,
@@ -103,6 +116,60 @@ function buildScene(getInput: () => SceneInput) {
     );
   }
 
+  /** Where an incoming tomato is at travel progress e (0..1). */
+  function incomingPos(
+    e: number,
+    toX: number,
+    toY: number,
+  ): [number, number, number] {
+    const arc = Math.sin(e * Math.PI) * 0.45;
+    return [
+      WINDUP_POS[0] + (toX - WINDUP_POS[0]) * e,
+      WINDUP_POS[1] + (toY - WINDUP_POS[1]) * e + arc,
+      WINDUP_POS[2] + (INCOMING_END_Z - WINDUP_POS[2]) * e,
+    ];
+  }
+
+  /**
+   * Opponent throw: wind-up (tomato grows above the avatar's head, wobbling)
+   * then a readable lob toward your face with a short trail of ghosts.
+   */
+  function IncomingTomato({ p, nowMs }: { p: Projectile; nowMs: number }) {
+    const { windup, travel } = incomingPhase(p, nowMs);
+    const spinDeg = travel * 540 + ((p.id * 53) % 360);
+    // aim point on YOUR screen, mapped to a small window in front of you
+    const toX = ((p.to.x / Math.max(1, layoutRef.width)) - 0.5) * 0.5;
+    const toY = (0.5 - p.to.y / Math.max(1, layoutRef.height)) * 0.35;
+    if (travel === 0) {
+      const wobble = Math.sin(nowMs / 60) * 0.02 * windup;
+      return (
+        <Tomato3D
+          position={[WINDUP_POS[0] + wobble, WINDUP_POS[1], WINDUP_POS[2]]}
+          r={INCOMING_R_START * (0.3 + 0.7 * windup)}
+          spinDeg={windup * 90}
+        />
+      );
+    }
+    const r = INCOMING_R_START + (INCOMING_R_END - INCOMING_R_START) * travel;
+    return (
+      <ViroNode>
+        {TRAIL_LAGS.map((lag, i) => {
+          const te = travel - lag;
+          if (te <= 0) return null;
+          return (
+            <ViroSphere
+              key={i}
+              position={incomingPos(te, toX, toY)}
+              radius={r * (0.7 - i * 0.15)}
+              materials={["tomatoTrail"]}
+            />
+          );
+        })}
+        <Tomato3D position={incomingPos(travel, toX, toY)} r={r} spinDeg={spinDeg} />
+      </ViroNode>
+    );
+  }
+
   return function ARBattleScene() {
     const [, setTick] = useState(0);
     const [tracking, setTracking] = useState(true);
@@ -115,6 +182,8 @@ function buildScene(getInput: () => SceneInput) {
     }, []);
 
     const { view, nowMs, layoutWidth, layoutHeight } = getInput();
+    layoutRef.width = layoutWidth;
+    layoutRef.height = layoutHeight;
 
     // avatar squash when a new splat lands on it
     if (view.opponentSplats.length > lastOpponentHits.current) {
@@ -129,11 +198,12 @@ function buildScene(getInput: () => SceneInput) {
 
     // gentle idle bob so the avatar feels alive
     const bobY = Math.sin(nowMs / 700) * 0.03;
+    // wind-up tell: the avatar puffs up and reddens before each throw
+    const windupK = opponentWindup(view.projectiles, nowMs);
+    const puff = windupK * 0.14 * (0.85 + 0.15 * Math.sin(nowMs / 45));
 
     const lateral = (x: number) =>
       ((x / Math.max(1, layoutWidth)) - 0.5) * 2 * SPREAD_M;
-    const vertical = (y: number) =>
-      (0.5 - y / Math.max(1, layoutHeight)) * 1.0;
 
     const onTracking = (state: unknown) => {
       // 3 = NORMAL in Viro's ViroTrackingStateConstants
@@ -158,9 +228,12 @@ function buildScene(getInput: () => SceneInput) {
         {/* anonymous opponent avatar, floating in the room */}
         <ViroNode
           position={[OPPONENT_POS[0], OPPONENT_POS[1] + bobY, OPPONENT_POS[2]]}
-          scale={[1 + squashK, 1 - squashK, 1 + squashK]}
+          scale={[1 + squashK + puff, 1 - squashK + puff, 1 + squashK + puff]}
         >
-          <ViroSphere radius={OPPONENT_RADIUS_M} materials={["opponentBody"]} />
+          <ViroSphere
+            radius={OPPONENT_RADIUS_M}
+            materials={[windupK > 0.5 ? "opponentWindup" : "opponentBody"]}
+          />
           <ViroSphere
             radius={0.05}
             position={[-0.12, 0.06, OPPONENT_RADIUS_M * 0.82]}
@@ -197,27 +270,17 @@ function buildScene(getInput: () => SceneInput) {
           const e = projectileProgress(p, nowMs);
           const arc = Math.sin(e * Math.PI) * 0.5;
           const spinDeg = e * 720 + ((p.id * 53) % 360);
-          let pos: [number, number, number];
-          let r: number;
           if (p.direction === "outgoing") {
             const lx = lateral(p.to.x);
-            pos = [
+            const pos: [number, number, number] = [
               lx * e,
               -0.35 + (OPPONENT_POS[1] + 0.35) * e + arc,
               -0.35 + (OPPONENT_POS[2] + 0.35) * e,
             ];
-            r = 0.065;
+            return <Tomato3D key={p.id} position={pos} r={0.065} spinDeg={spinDeg} />;
           } else {
-            const fromX = lateral(p.from.x) * 0.4;
-            const toY = vertical(p.to.y) * 0.25;
-            pos = [
-              fromX * (1 - e),
-              OPPONENT_POS[1] * (1 - e) + toY * e + arc,
-              OPPONENT_POS[2] * (1 - e) + 0.18 * e,
-            ];
-            r = 0.05 + 0.07 * e;
+            return <IncomingTomato key={p.id} p={p} nowMs={nowMs} />;
           }
-          return <Tomato3D key={p.id} position={pos} r={r} spinDeg={spinDeg} />;
         })}
       </ViroARScene>
     );
