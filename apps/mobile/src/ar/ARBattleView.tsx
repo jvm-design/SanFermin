@@ -268,7 +268,7 @@ function buildScene(getInput: () => SceneInput) {
         {/* tomatoes in flight, both directions, spinning with a lob arc */}
         {view.projectiles.map((p) => {
           const e = projectileProgress(p, nowMs);
-          const arc = Math.sin(e * Math.PI) * 0.5;
+          const arc = Math.sin(e * Math.PI) * 0.8;
           const spinDeg = e * 720 + ((p.id * 53) % 360);
           if (p.direction === "outgoing") {
             const lx = lateral(p.to.x);

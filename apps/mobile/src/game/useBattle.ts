@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { COUNTDOWN_MS, COVER_THRESHOLD, SPLAT_PER_HIT } from "@tomatina/shared";
 import { makeOpponentSplat, makeScreenSplat } from "./splats";
 import { sfx } from "./sfx";
-import { INCOMING_FLIGHT_MS } from "./feel";
+import { incomingFlightMs, opponentThrowDelayMs, outgoingFlightMs } from "./feel";
 import {
   BattleLayout,
   BattlePhase,
@@ -12,11 +12,8 @@ import {
   RoundOutcome,
 } from "./types";
 
-const OUTGOING_FLIGHT_MS = 420;
 /** Min ms between player throws — keeps the feel deliberate, not mashy. */
 const THROW_COOLDOWN_MS = 280;
-const OPPONENT_THROW_MIN_MS = 1400;
-const OPPONENT_THROW_MAX_MS = 2600;
 /** Pause on the fully covered screen before moving to the result. */
 const ROUND_END_LINGER_MS = 1100;
 
@@ -139,9 +136,7 @@ export function useBattle(
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const scheduleNext = () => {
-      const delay =
-        OPPONENT_THROW_MIN_MS +
-        Math.random() * (OPPONENT_THROW_MAX_MS - OPPONENT_THROW_MIN_MS);
+      const delay = opponentThrowDelayMs();
       timer = setTimeout(() => {
         const s = stateRef.current;
         const layout = layoutRef.current;
@@ -158,7 +153,7 @@ export function useBattle(
                 y: layout.height * (0.25 + Math.random() * 0.55),
               },
               startedAt: Date.now(),
-              durationMs: INCOMING_FLIGHT_MS,
+              durationMs: incomingFlightMs(),
             },
           ];
         }
@@ -193,7 +188,7 @@ export function useBattle(
           y: layout.opponentCenter.y + (Math.random() - 0.5) * 2 * jitter,
         },
         startedAt: now,
-        durationMs: OUTGOING_FLIGHT_MS,
+        durationMs: outgoingFlightMs(),
       },
     ];
     sfx.throw();

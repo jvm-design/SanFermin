@@ -1,15 +1,47 @@
 import { Projectile } from "./types";
 
 /**
- * Incoming-tomato readability (founder playtest 2026-12-07, see
- * docs/decisions/0010): a 650 ms flight with no warning was unreadable in
- * AR. An incoming tomato now has a WIND-UP (the opponent puffs up while a
- * tomato grows above its head) followed by a slower TRAVEL toward you.
- * Shared by practice and online battles and by both renderers.
+ * Battle pacing (founder playtests 2026-12-07, see docs/decisions/0010).
+ *
+ * Target: the deliberate rhythm of a Pokémon GO throw — a visible lobbed
+ * flight of about a second each way, a clear tell before the opponent
+ * throws, and a calm opponent cadence. Shared by practice and online
+ * battles and by both renderers.
+ *
+ * Every duration is multiplied by `feelTuning.tempo` at the moment a
+ * projectile is created, so the dev tuner on the battle screen can speed
+ * the whole battle up or slow it down live (>1 = slower).
  */
-export const INCOMING_WINDUP_MS = 450;
-export const INCOMING_TRAVEL_MS = 850;
-export const INCOMING_FLIGHT_MS = INCOMING_WINDUP_MS + INCOMING_TRAVEL_MS;
+const BASE = {
+  /** Opponent wind-up: tomato grows above its head, avatar puffs up. */
+  incomingWindupMs: 600,
+  /** Opponent tomato travel toward your face. */
+  incomingTravelMs: 1100,
+  /** Your tomato's lob toward the opponent. */
+  outgoingFlightMs: 900,
+  /** Practice bot: pause between its throws. */
+  opponentThrowMinMs: 2500,
+  opponentThrowMaxMs: 4000,
+};
+
+export const feelTuning = { tempo: 1 };
+
+export const TEMPO_MIN = 0.5;
+export const TEMPO_MAX = 2;
+
+const scaled = (ms: number) => Math.round(ms * feelTuning.tempo);
+
+export const incomingFlightMs = () =>
+  scaled(BASE.incomingWindupMs + BASE.incomingTravelMs);
+export const outgoingFlightMs = () => scaled(BASE.outgoingFlightMs);
+export const opponentThrowDelayMs = () =>
+  scaled(
+    BASE.opponentThrowMinMs +
+      Math.random() * (BASE.opponentThrowMaxMs - BASE.opponentThrowMinMs),
+  );
+
+const WINDUP_SHARE =
+  BASE.incomingWindupMs / (BASE.incomingWindupMs + BASE.incomingTravelMs);
 
 export interface IncomingPhase {
   /** 0..1 during the wind-up, 1 once the tomato has left the opponent. */
@@ -20,10 +52,10 @@ export interface IncomingPhase {
 
 export function incomingPhase(p: Projectile, nowMs: number): IncomingPhase {
   const elapsed = Math.max(0, nowMs - p.startedAt);
-  const windupMs = Math.min(INCOMING_WINDUP_MS, p.durationMs * 0.5);
+  const windupMs = Math.max(1, p.durationMs * WINDUP_SHARE);
   const travelMs = Math.max(1, p.durationMs - windupMs);
   return {
-    windup: Math.min(1, elapsed / Math.max(1, windupMs)),
+    windup: Math.min(1, elapsed / windupMs),
     travel: Math.min(1, Math.max(0, (elapsed - windupMs) / travelMs)),
   };
 }

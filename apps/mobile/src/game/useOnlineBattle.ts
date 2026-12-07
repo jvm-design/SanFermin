@@ -20,10 +20,9 @@ import { supabase } from "../lib/supabase";
 import { battleSession } from "./battleSession";
 import { makeOpponentSplat, makeScreenSplat } from "./splats";
 import { sfx } from "./sfx";
-import { INCOMING_FLIGHT_MS } from "./feel";
+import { incomingFlightMs, outgoingFlightMs } from "./feel";
 import { BattleLayout, BattleViewState, RoundOutcome } from "./types";
 
-const OUTGOING_FLIGHT_MS = 420;
 /** Pause on the fully covered screen before moving to the result. */
 const ROUND_END_LINGER_MS = 1100;
 
@@ -184,7 +183,7 @@ export function useOnlineBattle(
               // their aim point lands on MY screen
               to: { x: e.aimX * layout.width, y: e.aimY * layout.height },
               startedAt: Date.now(),
-              durationMs: INCOMING_FLIGHT_MS,
+              durationMs: incomingFlightMs(),
             },
           ];
         });
@@ -311,7 +310,7 @@ export function useOnlineBattle(
             y: layout.opponentCenter.y + (Math.random() - 0.5) * 2 * jitter,
           },
           startedAt: now,
-          durationMs: OUTGOING_FLIGHT_MS,
+          durationMs: outgoingFlightMs(),
         },
       ];
       sfx.throw();

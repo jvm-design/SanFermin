@@ -1,6 +1,6 @@
 # 0010 — Incoming tomato readability (wind-up + slower lob)
 
-Date: 2026-12-07. Status: implemented, pending founder playtest.
+Date: 2026-12-07. Status: v2 implemented, pending founder playtest.
 
 ## Context
 
@@ -33,3 +33,20 @@ Fix if it feels wrong in a 2-player test: have the server apply the hit
 after `INCOMING_FLIGHT_MS` (move the constant to `packages/shared`),
 which also delays round end. Not done now: practice battle is unaffected,
 and the server stays authoritative either way.
+
+## v2 — Pokémon GO pacing + live tuner (same day)
+
+Founder playtest of v1: "still needs adjusting, find the same speed as
+the Pokémon GO experience". Pokémon GO's throw is deliberate: a visible
+lob of about a second, a clear tell, a calm opponent.
+
+- Wind-up 450 → 600 ms, incoming travel 850 → 1100 ms (1.7 s total).
+- Your own throw 420 → 900 ms, with a higher lob (arc 0.5 → 0.8 m).
+- Practice bot cadence 1.4–2.6 s → 2.5–4 s between throws.
+- All durations live in `feel.ts` and are scaled by `feelTuning.tempo`.
+  A DEV-only tuner (🐇 / 🐢, `components/TempoTuner.tsx`, solo battle
+  screen, hidden in release) changes the tempo live (0.5×–2×) so the
+  founder finds the right speed on device. Once chosen, bake the value
+  into `BASE` and keep or drop the tuner.
+
+The online meter lag noted above grows to ~1.7 s with v2 pacing.
