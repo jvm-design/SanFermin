@@ -30,7 +30,11 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["./plugins/withViroFlatDir.js", "@reactvision/react-viro"],
+    "plugins": [
+      "./plugins/withIosPodfileFixes.js",
+      "./plugins/withViroFlatDir.js",
+      "@reactvision/react-viro"
+    ],
     "owner": "jvm44",
     "extra": {
       "eas": {
