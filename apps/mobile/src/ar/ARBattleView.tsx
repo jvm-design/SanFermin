@@ -141,8 +141,11 @@ function buildScene(getInput: () => SceneInput) {
         })}
         <ViroSphere radius={r * 0.09} position={[0, r * 1.02, 0]} materials={["tomatoStem"]} />
         {/* eyes with sparkles */}
-        {[-eyeX, eyeX].map((ex) => (
-          <ViroNode key={ex} position={[ex, r * 0.04, r * 0.86]}>
+        {/* keys must be STABLE: keying by position (which changes as the
+            tomato grows) remounted the eyes every frame and crashed Viro's
+            insertReactSubview (decision 0011) */}
+        {[-1, 1].map((side) => (
+          <ViroNode key={side} position={[side * eyeX, r * 0.04, r * 0.86]}>
             <ViroNode scale={[1, 1.1, 0.5]}>
               <ViroSphere radius={r * 0.17} materials={["kawaiiInk"]} />
             </ViroNode>

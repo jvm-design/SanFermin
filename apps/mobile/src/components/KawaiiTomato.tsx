@@ -73,8 +73,8 @@ export function KawaiiTomato({
           <Path path={happyEye(x + eyeX)} style="stroke" strokeWidth={Math.max(2, r * 0.07)} strokeCap="round" color={kawaii.ink} />
         </Group>
       ) : (
-        [x - eyeX, x + eyeX].map((cx) => (
-          <Group key={cx}>
+        [x - eyeX, x + eyeX].map((cx, i) => (
+          <Group key={i}>
             <Circle cx={cx} cy={eyeY} r={eyeR} color={kawaii.ink} />
             <Circle cx={cx + eyeR * 0.35} cy={eyeY - eyeR * 0.35} r={eyeR * 0.38} color={kawaii.gloss} />
             <Circle cx={cx - eyeR * 0.3} cy={eyeY + eyeR * 0.35} r={eyeR * 0.16} color={kawaii.gloss} />
