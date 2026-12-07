@@ -66,3 +66,16 @@ can close the app and go back to the home screen".
 - Native: `withSceneLifecycle.js` defers the bottom screen edge
   (`preferredScreenEdgesDeferringSystemGestures = .bottom`), the standard
   game behavior: the first swipe only reveals the home bar.
+
+## v4 — the real bug: frozen AR clock (same day)
+
+Founder playtest of v3: still no visible trajectories, and no sign the
+opponent gets hit. Root cause was not tuning: `ViroARSceneNavigator` reads
+`initialScene` once, so the scene kept the props of the first render,
+including the battle's `nowMs` SNAPSHOT. Time never advanced in the 3D
+scene: tomatoes stayed at their start point (then vanished when they
+landed) and splats on the avatar stayed at zero size. The 2D overlay used
+the live clock, which is why incoming hits did show on your screen.
+Fix: `ARBattleView` builds the scene once and reads the latest props
+through a ref, with `nowMs = Date.now()` (same clock as the battle hooks).
+v1–v3 changes were never actually visible in AR before this fix.

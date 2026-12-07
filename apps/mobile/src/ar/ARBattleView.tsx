@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 import { BattleViewState, Projectile } from "../game/types";
 import { Viro } from "./viro";
@@ -323,14 +323,26 @@ interface ARProps {
 }
 
 export function ARBattleView({ getView, layoutWidth, layoutHeight }: ARProps) {
-  if (!Viro) return null;
+  // ViroARSceneNavigator only reads `initialScene` ONCE, so the scene must
+  // not capture this render's props: it reads the latest ones through a
+  // ref. And it takes the clock from Date.now() — the battle's `nowMs`
+  // snapshot froze at the first render, which kept every tomato at its
+  // start point and every splat at zero size (founder playtest, 0010 v4).
+  const latest = useRef({ getView, layoutWidth, layoutHeight });
+  latest.current = { getView, layoutWidth, layoutHeight };
+  const scene = useMemo(
+    () =>
+      Viro
+        ? buildScene(() => {
+            const { getView: gv, layoutWidth: w, layoutHeight: h } = latest.current;
+            return { view: gv().view, nowMs: Date.now(), layoutWidth: w, layoutHeight: h };
+          })
+        : null,
+    [],
+  );
+  if (!Viro || !scene) return null;
   registerAssets();
   const { ViroARSceneNavigator } = Viro;
-  const scene = buildScene(() => ({
-    ...getView(),
-    layoutWidth,
-    layoutHeight,
-  }));
   return (
     <ViroARSceneNavigator
       style={StyleSheet.absoluteFill}
