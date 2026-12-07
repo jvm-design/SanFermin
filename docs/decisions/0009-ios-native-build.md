@@ -31,3 +31,18 @@ app.json plugins (first-listed mods run last).
 Also: CocoaPods fails with `Unicode Normalization not appropriate for
 ASCII-8BIT` unless the shell has a UTF-8 locale
 (`export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8`).
+
+3. **UIScene lifecycle (iOS 27).** Apps linked against the iOS 27 SDK
+   must adopt UIScene or UIKit SIGTRAPs at launch
+   (`_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`).
+   Expo SDK 54's AppDelegate predates this. `plugins/withSceneLifecycle.js`
+   adds a scene manifest to Info.plist and a `SceneDelegate` (appended to
+   AppDelegate.swift, no Xcode project edits) that attaches the window Expo
+   creates in didFinishLaunching to the scene. Creating the window in the
+   scene instead does NOT work: expo-dev-launcher fatalErrors
+   ("Cannot find the keyWindow") if no window exists at didFinishLaunching.
+   URLs and user activities are forwarded to the AppDelegate so dev-client
+   deep links keep working. Revisit when upgrading Expo (newer SDKs may
+   adopt scenes natively; then drop this plugin).
+
+Result: signed Debug build runs on iPhone 11 (iOS 27) without crashing.

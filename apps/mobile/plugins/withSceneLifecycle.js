@@ -1,0 +1,93 @@
+/**
+ * Tomatina — UIScene lifecycle for iOS 27 (see docs/decisions/0009).
+ *
+ * Apps linked against the iOS 27 SDK must adopt the UIScene lifecycle or
+ * UIKit kills them at launch (SIGTRAP in
+ * _UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption). Expo SDK
+ * 54's AppDelegate template still creates its window in
+ * didFinishLaunching, so we:
+ *   1. declare a scene manifest in Info.plist pointing at SceneDelegate;
+ *   2. append a SceneDelegate (same file, no Xcode project edits) that
+ *      attaches the window Expo already created in didFinishLaunching to
+ *      the scene (expo-dev-launcher fatalErrors if no window exists there),
+ *      and forwards URLs / user activities to the AppDelegate so
+ *      expo-dev-client deep links and RCTLinkingManager keep working.
+ */
+const { withAppDelegate, withInfoPlist } = require("@expo/config-plugins");
+
+const MARK = "// tomatina-scene-lifecycle";
+
+const SCENE_DELEGATE = `
+${MARK}
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    guard let windowScene = scene as? UIWindowScene,
+          let appDelegate = UIApplication.shared.delegate as? AppDelegate,
+          let window = appDelegate.window else { return }
+    // Adopt the window Expo created in didFinishLaunching (expo-dev-client
+    // needs it to exist there) instead of creating a second one.
+    window.windowScene = windowScene
+    window.frame = windowScene.coordinateSpace.bounds
+    self.window = window
+    window.makeKeyAndVisible()
+
+    if let url = connectionOptions.urlContexts.first?.url {
+      _ = appDelegate.application(UIApplication.shared, open: url, options: [:])
+    }
+    if let activity = connectionOptions.userActivities.first {
+      _ = appDelegate.application(UIApplication.shared, continue: activity, restorationHandler: { _ in })
+    }
+  }
+
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    guard let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+    for context in URLContexts {
+      _ = appDelegate.application(UIApplication.shared, open: context.url, options: [:])
+    }
+  }
+
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    guard let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+    _ = appDelegate.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
+  }
+}
+`;
+
+function withSceneAppDelegate(config) {
+  return withAppDelegate(config, (c) => {
+    if (c.modResults.language !== "swift") {
+      throw new Error("withSceneLifecycle: expected a Swift AppDelegate");
+    }
+    if (!c.modResults.contents.includes(MARK)) {
+      c.modResults.contents += SCENE_DELEGATE;
+    }
+    return c;
+  });
+}
+
+function withSceneManifest(config) {
+  return withInfoPlist(config, (c) => {
+    c.modResults.UIApplicationSceneManifest = {
+      UIApplicationSupportsMultipleScenes: false,
+      UISceneConfigurations: {
+        UIWindowSceneSessionRoleApplication: [
+          {
+            UISceneConfigurationName: "Default Configuration",
+            UISceneDelegateClassName: "$(PRODUCT_MODULE_NAME).SceneDelegate",
+          },
+        ],
+      },
+    };
+    return c;
+  });
+}
+
+module.exports = function withSceneLifecycle(config) {
+  return withSceneManifest(withSceneAppDelegate(config));
+};

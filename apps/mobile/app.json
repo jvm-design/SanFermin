@@ -33,7 +33,8 @@
     "plugins": [
       "./plugins/withIosPodfileFixes.js",
       "./plugins/withViroFlatDir.js",
-      "@reactvision/react-viro"
+      "@reactvision/react-viro",
+      "./plugins/withSceneLifecycle.js"
     ],
     "owner": "jvm44",
     "extra": {
